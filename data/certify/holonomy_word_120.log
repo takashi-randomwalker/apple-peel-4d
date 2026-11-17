@@ -1,0 +1,10 @@
+OVERLAP: cycle [7, 5, 9, 0, 1, 6, 22, 7]
+   exit faces as faces of a: [10, 284, 11, 283, 197, 11, 287]
+   (entry, exit) at each cell: bsbasba  -- s: opposite (parallel planes)
+   closing symmetry Gamma of a: order 10, faces mapped to themselves []
+   face F = a & b is face 194 of a; the last exit face 287 is opposite F: True
+   straight steps (consecutive opposite exits, cancelling): [(10, 284), (283, 197)]
+   left after cancelling them: [11, 11, 287]
+   word R_f0 ... R_f6 Gamma^-1 equals the holonomy's linear part exactly: True
+   Gamma(n_F) == -n_F: True   word fixes n_F: True
+   -Gamma: rotation about n_F by 144.00 deg

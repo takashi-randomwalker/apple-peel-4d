@@ -1,0 +1,16 @@
+letters: 12, real part 0.809017 = cos 36 deg: True; one conjugacy class of 2I: True; closed under inverse: True
+left-invariant: u^{-1} w over the neighbours w is S for every cell u: True
+
+(i)   every step is a rotation by 36 deg about the normal of its face: True
+      A_{s^-1} = A_s^{-1}: True
+      s and s^-1 name opposite faces: True
+(iii) A_t^2 maps face s to face t s t^-1, for all 144 pairs: True
+
+(iv)  overlapping 7-cycle a, p_a, x, L, y, p_b, b = [7, 5, 9, 0, 1, 6, 22]
+      letters ['s5', 's5', 's4', 's6', 's6', 's1', 's8']  = t t u t^-1 t^-1 v w with t=s5 u=s4 v=s1 w=s8: True
+      b = p_b * s4 adjacent to a and p_a: cell 4, layer 2 (a: layer 3)
+      b = p_b * s1 adjacent to a and p_a: cell 22, layer 3 (a: layer 3)  <- b
+      v = (t u t^-1)^-1: True
+      holonomy A_t A_t A_u A_t^-1 A_t^-1 A_v A_w = A_w: True ; w is the face opposite the face w^-1 of a towards b: True
+
+bent 7-cycle of the same configuration: letters ['s5', 's4', 's10', 's6', 's6', 's1', 's8'] (no repeated letter at p_a)
