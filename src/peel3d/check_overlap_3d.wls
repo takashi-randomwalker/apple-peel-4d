@@ -13,10 +13,8 @@
    quarter) and a negative control (two squares sharing an edge) are
    printed first.
 
-   The unfolding is p3lUnfoldNet from visualize_archimedean_nets.m.  Its
-   definition (with rotationMatrix3D) is cut out of that file by content,
-   from "rotationMatrix3D[from_, to_] :=" up to "peelingColor[", so that
-   the visualizer's figures are not drawn.
+   The unfolding (p3lUnfoldNet) and the overlap test (pen, netOverlap)
+   are in overlap3d_lib.m.
 
    History: first run 2026-12-28 (scratchpad overlap3d.wls, Archimedean
    only, before the p3lRSPick tiebreak).  Result then: every ordering
@@ -30,25 +28,7 @@
 
 scriptDir = DirectoryName[$InputFileName];
 Get[scriptDir <> "peeling3DLoxo.m"];
-Module[{txt = Import[scriptDir <> "visualize_archimedean_nets.m", "Text"], a, b},
-  a = StringPosition[txt, "rotationMatrix3D[from_, to_] :="][[1, 1]];
-  b = StringPosition[txt, "peelingColor["][[1, 1]];
-  ToExpression[StringTake[txt, {a, b - 1}]]];
-
-pen[p_, q_] := Module[{axes},
-  axes = Join @@ (Function[P, With[{e = RotateLeft[P] - P},
-      Normalize /@ ({-#[[2]], #[[1]]} & /@ e)]] /@ {p, q});
-  Min[Table[With[{a = p . ax, b = q . ax},
-    Min[Max[a], Max[b]] - Max[Min[a], Min[b]]], {ax, axes}]]];
-
-netOverlap[polys_] := Module[{c = Mean /@ polys, r, n = Length[polys],
-    hits = {}, maxp = -Infinity, ntest = 0, d},
-  r = Table[Max[Norm[# - c[[i]]] & /@ polys[[i]]], {i, n}];
-  Do[If[Norm[c[[i]] - c[[j]]] < r[[i]] + r[[j]] - 10^-9,
-      d = pen[polys[[i]], polys[[j]]]; ntest++; maxp = Max[maxp, d];
-      If[d > 10^-6, AppendTo[hits, {i, j, d}]]],
-    {i, n - 1}, {j, i + 1, n}];
-  {Length[hits], maxp, ntest, hits}];
+Get[scriptDir <> "overlap3d_lib.m"];
 
 Print["control overlap:    ", Most[netOverlap[{{{0,0},{1,0},{1,1},{0,1}}, {{0.5,0.5},{1.5,0.5},{1.5,1.5},{0.5,1.5}}}]]];
 Print["control edge-touch: ", Most[netOverlap[{{{0,0},{1,0},{1,1},{0,1}}, {{1,0},{2,0},{2,1},{1,1}}}]]];
