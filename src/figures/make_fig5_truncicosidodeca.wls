@@ -35,13 +35,15 @@ sides[f_] := Length[faces[[f]]];
 
 (* control: a hexagon start must overlap *)
 hex = SelectFirst[res, sides[#[[1]]] == 6 &];
-Print["control, F1 hexagon (", hex[[1]], " -> ", hex[[2]], "): overlapping pairs ",
+Print["control, F1 hexagon (", hex[[3, 1]], " -> ", hex[[3, 2]], "): overlapping pairs ",
   netOverlap[p3lUnfoldNet[vers, faces, hex[[3]]]][[1]]];
 
-pick = SelectFirst[res, sides[#[[1]]] == 10 && sides[#[[2]]] == f2sides &];
+(* res entries are {F1, position of F2 among the neighbours of F1, order,
+   complete}; F2 is order[[2]] *)
+pick = SelectFirst[res, sides[#[[3, 1]]] == 10 && sides[#[[3, 2]]] == f2sides &];
 polys = p3lUnfoldNet[vers, faces, pick[[3]]];
 ov = netOverlap[polys];
-Print["drawn, F1 decagon -> F2 ", f2sides, "-gon (", pick[[1]], " -> ", pick[[2]],
+Print["drawn, F1 decagon -> F2 ", f2sides, "-gon (", pick[[3, 1]], " -> ", pick[[3, 2]],
   "): faces ", Length[polys], ", overlapping pairs ", ov[[1]],
   ", max penetration ", ScientificForm[ov[[2]], 3]];
 If[ov[[1]] > 0, Print["ERROR: the chosen ordering overlaps"]; Exit[1]];
