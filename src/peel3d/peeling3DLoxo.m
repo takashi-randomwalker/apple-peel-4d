@@ -11,6 +11,10 @@
 
    選択規則:
      RS "maxphi": 右候補から min Det（最も負 = 最大右旋回 = 外側から CW）
+                  同値（差 <= 10^-10）なら max z，さらに同値なら max c_j.c_k
+                  （c_k が c_1 と平行なときは c_k の代わりに c_{k-1}）
+                  （p3lRSPick，2026-12-29．3量はいずれも回転不変で，
+                   c_1 と c_k が平行でなければ c_j を一意に決める）
      R2 "loxo": 右候補から max Det（最も 0 に近い = loxodrome 近似）
      RZ "maxz": 右候補から max z（緯度優先），タイは min Det
      フォールバック (右候補なし): RS → min Det，R2 → max |Det|，RZ → min z → min Det
@@ -109,6 +113,30 @@ p3lAngleFromForward[fHat_, lHat_, cj_] :=
   ];
 
 
+(* RS の選択（主規則・フォールバック共通）:
+     1. min Det[{c_1, c_k, c_j}]
+     2. 同値なら max z（= c_j . c_1 方向，face-up 後は第3成分）
+     3. 同値なら max c_j . c_k
+   各段の同値判定は 10^-10．3量とも SO(3) 不変なので等変．
+   c_1 と c_k が平行でなければ (c_j.c_1, c_j.c_k, Det) は c_j を一意に決めるので，
+   相異なる候補は必ずどこかの段で分かれる．
+   c_k が c_1 と平行（開始面の対蹠面に来たとき）は3量が候補を区別できないので，
+   c_k の代わりに c_{k-1} を参照に使う（これも等変）． *)
+p3lRSPick[cc_, top_, last_, prev_, cands_] :=
+  Module[{tol = 10^-10, t = cands, v, m, ref},
+    ref = If[Norm[Cross[cc[[top]], cc[[last]]]] < 10^-8, prev, last];
+    v = Det[{cc[[top]], cc[[ref]], cc[[#]]}] & /@ t;
+    m = Min[v]; t = Pick[t, # <= m + tol & /@ v];
+    If[Length[t] > 1,
+      v = cc[[#, 3]] & /@ t;
+      m = Max[v]; t = Pick[t, # >= m - tol & /@ v]];
+    If[Length[t] > 1,
+      v = cc[[#]] . cc[[ref]] & /@ t;
+      m = Max[v]; t = Pick[t, # >= m - tol & /@ v]];
+    First[t]
+  ];
+
+
 (* ================================================================
    Section 2: 1ペア (top, f2) のペーリング
    ================================================================ *)
@@ -153,8 +181,7 @@ p3lPeelPair[cc_, adj_, nf_, top_, f2_, rule_] :=
 
         rule === "maxphi" && Length[leftCands] > 0,
           (* RS: min Det（最も負 = 最大右旋回 = 外側から CW） *)
-          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ leftCands;
-          leftCands[[ First[Ordering[dets, 1]] ]],
+          p3lRSPick[cc, top, last, prev, leftCands],
 
         rule === "loxo" && Length[leftCands] > 0,
           (* R2: max Det（最も 0 に近い = 最小右旋回 = loxodrome 近似） *)
@@ -176,8 +203,7 @@ p3lPeelPair[cc_, adj_, nf_, top_, f2_, rule_] :=
           (* RS フォールバック: pending 全体から min Det（最も右寄り）．
              2026-12-29 に Darboux frame の min φ から置き換え．
              主規則と同じ量なので，RS 全体は「pending から min Det」と同値 *)
-          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ pending;
-          pending[[ First[Ordering[dets, 1]] ]],
+          p3lRSPick[cc, top, last, prev, pending],
 
         rule === "loxo" && Length[pending] > 0,
           (* R2 フォールバック: max |Det| *)
