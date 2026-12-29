@@ -173,10 +173,11 @@ p3lPeelPair[cc_, adj_, nf_, top_, f2_, rule_] :=
 
         (* フォールバック (右候補なし) *)
         rule === "maxphi" && Length[pending] > 0,
-          (* RS フォールバック: Darboux frame で min φ（最大右旋回） *)
-          {nHat, fHat, lHat} = p3lDarbouxFrame[cc[[prev]], cc[[last]]];
-          angles = p3lAngleFromForward[fHat, lHat, cc[[#]]] & /@ pending;
-          pending[[ First[Ordering[angles, 1]] ]],
+          (* RS フォールバック: pending 全体から min Det（最も右寄り）．
+             2026-12-29 に Darboux frame の min φ から置き換え．
+             主規則と同じ量なので，RS 全体は「pending から min Det」と同値 *)
+          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ pending;
+          pending[[ First[Ordering[dets, 1]] ]],
 
         rule === "loxo" && Length[pending] > 0,
           (* R2 フォールバック: max |Det| *)
