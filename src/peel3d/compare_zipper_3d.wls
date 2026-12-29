@@ -95,6 +95,14 @@ dsorted[polys_] := Module[{pts = Union[Round[Flatten[polys, 1], 10^-6]]},
   Sort[Flatten[DistanceMatrix[N@pts]]]];
 cdist[c_] := With[{d = Sort[Flatten[DistanceMatrix[N@c]]]}, d/Min[Select[d, # > 0 &]]];
 same[a_, b_, tol_] := Length[a] == Length[b] && Max[Abs[a - b]] < tol;
+(* layered: the faces are visited in order of their distance from the
+   first face (never moving back toward it).  The distance is taken in
+   the graph gv in which two faces are adjacent when they share a vertex:
+   for triangles the faces sharing only an edge with F1 are pairwise
+   non-adjacent, so with edge adjacency no chain could be layered.  On
+   the cube and dodecahedron (three faces at a vertex) the two coincide. *)
+layeredQ[g_, p_] := With[{d = GraphDistance[g, First[p], #] & /@ p}, OrderedQ[d]];
+nLayered[g_, chs_] := Count[Join[chs, Reverse /@ chs], q_ /; layeredQ[g, q]];
 sym2[polys_] := Module[{pts = Flatten[polys, 1], c}, c = Mean[Union[Round[pts, 10^-6]]];
   Max[Function[q, Min[Norm[# - q] & /@ pts]] /@ (2 c - # & /@ pts)] < 10^-6];
 
@@ -122,24 +130,33 @@ zipDodecaCentres = {1, -1} # & /@ {{143,65},{247,64},{176,161},{260,221},{363,22
 
 Print[];
 Print["Doubly Hamiltonian edge unfoldings of the Platonic solids"];
-Do[Module[{vers, faces, nf, adjE, g, chains, dh, reps, ours, zip},
+Do[Module[{vers, faces, nf, adjE, g, gv, chains, dh, reps, ours, zip},
   {vers, faces} = p3lExtractPolyhedron[nm]; nf = Length[faces];
   adjE = Select[Subsets[Range[nf], {2}], Length[Intersection[faces[[#[[1]]]], faces[[#[[2]]]]]] >= 2 &];
   g = Graph[Range[nf], UndirectedEdge @@@ adjE];
+  gv = Graph[Range[nf], UndirectedEdge @@@ Select[Subsets[Range[nf], {2}],
+    Intersection[faces[[#[[1]]]], faces[[#[[2]]]]] =!= {} &]];
   chains = Flatten[Table[FindPath[g, s, t, {nf - 1}, All], {s, nf}, {t, s + 1, nf}], 2];
   dh = Select[chains, maxCutDegree[faces, #] <= 2 &];
   (* classes up to congruence *)
   reps = {};
   Do[With[{d = dsorted[p3lUnfoldNet[vers, faces, p]]},
      Module[{pos = SelectFirst[Range[Length[reps]], same[reps[[#, 1]], d, 10^-6] &]},
-       If[MissingQ[pos], AppendTo[reps, {d, p, 1}], reps[[pos, 3]]++]]], {p, dh}];
+       If[MissingQ[pos], AppendTo[reps, {d, p, 1, {p}}],
+         reps[[pos, 3]]++; AppendTo[reps[[pos, 4]], p]]]], {p, dh}];
   ours = dsorted[p3lUnfoldNet[vers, faces, Select[p3lRunAll[vers, faces, "maxz"], #[[4]] &][[1, 3]]]];
+  Print["    layered face chains (either direction): ", Count[chains, q_ /; layeredQ[gv, q] || layeredQ[gv, Reverse[q]]],
+    ", of which doubly Hamiltonian: ", Count[dh, q_ /; layeredQ[gv, q] || layeredQ[gv, Reverse[q]]]];
+  Print["    apple-peel RZ orderings that are layered: ",
+    Count[Select[p3lRunAll[vers, faces, "maxz"], #[[4]] &], r_ /; layeredQ[gv, r[[3]]]], " of ",
+    Count[p3lRunAll[vers, faces, "maxz"], r_ /; r[[4]]]];
   zip = Switch[nm, "Cube", zipCube, "Octahedron", zipOcta, "Icosahedron", zipIcosa, _, None];
   Print[StringPadRight[nm, 14], "face chains ", Length[chains],
     ", doubly Hamiltonian chains ", Length[dh], ", classes ", Length[reps]];
   Do[Print["    class ", i, ": chains ", reps[[i, 3]],
       ", overlaps ", netOverlap[p3lUnfoldNet[vers, faces, reps[[i, 2]]]][[1]],
       ", 2-fold symmetric ", sym2[p3lUnfoldNet[vers, faces, reps[[i, 2]]]],
+      ", layered orderings ", nLayered[gv, reps[[i, 4]]],
       If[same[reps[[i, 1]], ours, 10^-6], "  [apple-peel]", ""],
       Which[
         zip =!= None && same[reps[[i, 1]], dsorted[zip], 10^-5], "  [Demaine et al.]",
