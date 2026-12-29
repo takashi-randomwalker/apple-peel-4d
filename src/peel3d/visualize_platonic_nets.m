@@ -14,8 +14,9 @@
 
 scriptDir = DirectoryName[$InputFileName];
 If[scriptDir === "", scriptDir = NotebookDirectory[]];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
-Get[scriptDir <> "dataPlatonic.mx"];
+Get[dataDir <> "dataPlatonic.mx"];
 
 (* ----------------------------------------------------------------
    補助: 単位ベクトル from を to に重ねる回転行列 (Rodrigues の公式)

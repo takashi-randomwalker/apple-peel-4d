@@ -24,9 +24,10 @@
 
 scriptDir = DirectoryName[$InputFileName];
 If[scriptDir === "", scriptDir = NotebookDirectory[]];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
-Get[scriptDir <> "dataPlatonic.mx"];
-Get[scriptDir <> "dataPlatonic_strict.mx"];
+Get[dataDir <> "dataPlatonic.mx"];
+Get[dataDir <> "dataPlatonic_strict.mx"];
 
 (* ----------------------------------------------------------------
    設定パラメータ

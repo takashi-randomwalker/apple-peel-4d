@@ -7,6 +7,7 @@
    ================================================================ *)
 
 scriptDir = DirectoryName[$InputFileName];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
 
 (* --- アルキメデス13種 --- *)
@@ -87,7 +88,7 @@ Do[
 ];
 
 (* --- 結果の保存 --- *)
-outFile = scriptDir <> "archimedean_faceup_results.mx";
+outFile = dataDir <> "archimedean_faceup_results.mx";
 DumpSave[outFile, allResults];
 Print["\nSaved: ", outFile];
 

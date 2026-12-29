@@ -8,6 +8,7 @@
    ================================================================ *)
 
 scriptDir = DirectoryName[$InputFileName];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
 
 (* ----------------------------------------------------------------
@@ -16,7 +17,7 @@ Get[scriptDir <> "peeling3DLoxo.m"];
    左条件・eps・グローバル c_1 参照はすべて with-fallback 版と同じ．
    ---------------------------------------------------------------- *)
 p3lPeelPairNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
-  Module[{order, inOrder, nbrs, last,
+  Module[{order, inOrder, nbrs, prev, last,
           pending, leftCands, dets, zvals, maxz,
           tied, tDets, next,
           eps},
@@ -28,7 +29,7 @@ p3lPeelPairNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
       DeleteCases[DeleteCases[adj[[i]], top], f2],
       {i, nf}
     ];
-    last = f2;
+    prev = top; last = f2;
 
     While[Length[order] < nf,
 
@@ -45,9 +46,8 @@ p3lPeelPairNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
 
       next = Which[
         rule === "maxphi",
-          (* RS: min Det（最も負 = 最大右旋回） *)
-          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ leftCands;
-          leftCands[[ First[Ordering[dets, 1]] ]],
+          (* RS: min Det → max z → max c_j.c_k（p3lRSPick，等変） *)
+          p3lRSPick[cc, top, last, prev, leftCands],
 
         rule === "maxz",
           (* RZ: max z → min Det タイブレーク *)
@@ -66,7 +66,7 @@ p3lPeelPairNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
       AppendTo[order, next];
       inOrder[next] = True;
       nbrs = Table[DeleteCases[nbrs[[i]], next], {i, nf}];
-      last = next;
+      prev = last; last = next;
     ];
 
     {order, Length[order] == nf}
@@ -111,7 +111,7 @@ solidNames = {
 };
 
 (* 既存の with-fallback 結果を読み込む *)
-wfFile = scriptDir <> "archimedean_faceup_results.mx";
+wfFile = dataDir <> "archimedean_faceup_results.mx";
 If[FileExistsQ[wfFile],
   Get[wfFile];
   hasWF = True,
@@ -165,7 +165,7 @@ Do[
 ];
 
 (* --- 結果の保存 --- *)
-outFile = scriptDir <> "archimedean_nofallback_results.mx";
+outFile = dataDir <> "archimedean_nofallback_results.mx";
 DumpSave[outFile, nfResults];
 Print["\nSaved: ", outFile];
 

@@ -17,6 +17,7 @@
    ================================================================ *)
 
 scriptDir = DirectoryName[$InputFileName];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
 
 epsVal = 10^-10;
@@ -47,8 +48,8 @@ p3lPeelPairStrict[cc_, adj_, nf_, top_, f2_, rule_] :=
 
       next = Which[
         rule === "maxphi" && Length[leftCands] > 0,
-          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ leftCands;
-          leftCands[[ First[Ordering[dets, 1]] ]],
+          (* RS: min Det → max z → max c_j.c_k（p3lRSPick，等変） *)
+          p3lRSPick[cc, top, last, prev, leftCands],
 
         rule === "maxz" && Length[leftCands] > 0,
           zvals = cc[[leftCands, 3]];
@@ -61,9 +62,7 @@ p3lPeelPairStrict[cc_, adj_, nf_, top_, f2_, rule_] :=
 
         (* fallback: det > -epsVal の全候補から選択 *)
         rule === "maxphi" && Length[pending] > 0,
-          {nHat, fHat, lHat} = p3lDarbouxFrame[cc[[prev]], cc[[last]]];
-          angles = p3lAngleFromForward[fHat, lHat, cc[[#]]] & /@ pending;
-          pending[[ First[Ordering[angles, 1]] ]],
+          p3lRSPick[cc, top, last, prev, pending],
 
         rule === "maxz" && Length[pending] > 0,
           zvals  = cc[[pending, 3]];
@@ -89,13 +88,13 @@ p3lPeelPairStrict[cc_, adj_, nf_, top_, f2_, rule_] :=
    厳密条件 no fallback 版
    ---------------------------------------------------------------- *)
 p3lPeelPairStrictNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
-  Module[{order, inOrder, nbrs, last,
+  Module[{order, inOrder, nbrs, prev, last,
           pending, leftCands, dets, zvals, maxz, tied, tDets, next},
 
     order   = {top, f2};
     inOrder = <|top -> True, f2 -> True|>;
     nbrs    = Table[DeleteCases[DeleteCases[adj[[i]], top], f2], {i, nf}];
-    last = f2;
+    prev = top; last = f2;
 
     While[Length[order] < nf,
       pending = Select[nbrs[[last]], !KeyExistsQ[inOrder, #]&];
@@ -108,8 +107,8 @@ p3lPeelPairStrictNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
 
       next = Which[
         rule === "maxphi",
-          dets = Det[{cc[[top]], cc[[last]], cc[[#]]}] & /@ leftCands;
-          leftCands[[ First[Ordering[dets, 1]] ]],
+          (* RS: min Det → max z → max c_j.c_k（p3lRSPick，等変） *)
+          p3lRSPick[cc, top, last, prev, leftCands],
         rule === "maxz",
           zvals = cc[[leftCands, 3]];
           maxz  = Max[zvals];
@@ -124,7 +123,7 @@ p3lPeelPairStrictNoFB[cc_, adj_, nf_, top_, f2_, rule_] :=
       AppendTo[order, next];
       inOrder[next] = True;
       nbrs = Table[DeleteCases[nbrs[[i]], next], {i, nf}];
-      last = next;
+      prev = last; last = next;
     ];
     {order, Length[order] == nf}
   ];
@@ -245,7 +244,7 @@ Print[StringPadLeft["Solid", 13], "  ",
       StringPadLeft["Pairs", 5], "  ",
       " RS(w)  RS(n)  RZ(w)  RZ(n)"];
 Print[StringRepeat["-", 72]];
-Get[scriptDir <> "dataPlatonic.mx"];
+Get[dataDir <> "dataPlatonic.mx"];
 Do[
   nf = platonicData[name]["nFaces"];
   tp = platonicData[name]["totalPairs"];
@@ -264,7 +263,7 @@ Do[
 ];
 
 (* 保存 *)
-outFile = scriptDir <> "dataPlatonic_strict.mx";
+outFile = dataDir <> "dataPlatonic_strict.mx";
 DumpSave[outFile, platonicDataStrict];
 Print[""];
 Print["Saved: ", outFile];

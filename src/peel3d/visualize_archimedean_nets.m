@@ -20,10 +20,11 @@
 
 scriptDir = DirectoryName[$InputFileName];
 If[scriptDir === "", scriptDir = NotebookDirectory[]];
+dataDir = FileNameJoin[{ParentDirectory[ParentDirectory[scriptDir]], "data"}] <> "/";
 Get[scriptDir <> "peeling3DLoxo.m"];
-Get[scriptDir <> "archimedean_faceup_results.mx"];
+Get[dataDir <> "archimedean_faceup_results.mx"];
 If[TrueQ[showNoFallback],
-  Get[scriptDir <> "archimedean_nofallback_results.mx"]];
+  Get[dataDir <> "archimedean_nofallback_results.mx"]];
 
 (* ----------------------------------------------------------------
    設定パラメータ（Get 前に設定済みの場合は上書きしない）
