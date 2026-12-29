@@ -2,8 +2,11 @@
    unfold4D.m
    ================================================================
    4D正多胞体の3D展開図可視化
-   peeling4Df4.m (グローバル c1-c2 参照 + Rule 3) の結果を用いて
-   各セルを共有面を軸に回転させ 3D ネットとして描画する．
+   peeling4Df5.m（等変なタイブレーク，2026-12-29）の結果
+   data/ans4DGlobal_v5.mx を用いて，各セルを共有面を軸に回転させ
+   3D ネットとして描画する．規則は ruleKey（"RZ" / "RS"）で選ぶ．
+   v5 の mx は face-up 後の頂点座標を持たないので，recomputeLocalVers で
+   C1 ごとに再計算する（peeling4Df5 と同じ face-up）．
 
    アルゴリズム (unfold3DExport.m の unfoldTo3D による):
      1. C1: SVD 射影で 4D → 3D ローカル座標
@@ -11,23 +14,20 @@
      3. 新セルが前セルと同じ側にあれば共有面について鏡映して「外側」に展開
 
    使い方 (Mathematica Notebook):
-     SetDirectory["/path/to/260324Peeling4D"];
-     Get["unfold4D.m"]
+     Get["/path/to/260324Peeling4D/src/peel4d/unfold4D.m"]
 
    設定パラメータは下の「設定」節で変更できる．
    ================================================================ *)
 
 (* ---- ディレクトリ設定 ---- *)
-scriptDir = If[ValueQ[$InputFileName], DirectoryName[$InputFileName],
-               NotebookDirectory[]];
-dataDir = scriptDir <> "_4DData/";
+scriptDir = If[ValueQ[$InputFileName] && $InputFileName =!= "",
+               DirectoryName[$InputFileName], NotebookDirectory[]];
+rootDir = ParentDirectory[ParentDirectory[scriptDir]] <> "/";
+dataDir = rootDir <> "_4DData/";
 
 (* ---- 依存ファイル読み込み ---- *)
 Get[scriptDir <> "unfold3DExport.m"];  (* unfoldTo3D など *)
-If[FileExistsQ[scriptDir <> "ans4DGlobal_v4.mx"],
-  Get[scriptDir <> "ans4DGlobal_v4.mx"],   (* 全6胞体 v4 版（k>=3 Det=0 fix 適用済み） *)
-  Get[scriptDir <> "ans4DGlobal.mx"]        (* フォールバック：v4 未生成時 *)
-];
+Get[rootDir <> "data/ans4DGlobal_v5.mx"];  (* results4DGlobalV5（peeling4Df5） *)
 
 (* ================================================================
    設定
@@ -36,6 +36,7 @@ If[!ValueQ[netImageSize],   netImageSize   = 500];   (* Graphics3D の画像サ�
 If[!ValueQ[faceOpacity],   faceOpacity    = 0.80];  (* 面の不透明度 *)
 If[!ValueQ[viewPt],        viewPt         = {2.5, -2.5, 2.0}]; (* 視点 *)
 If[!ValueQ[deduplicateGeo],deduplicateGeo = False];  (* True: 3D形状で重複除去（対称群で等価な net は1件） *)
+If[!ValueQ[ruleKey],       ruleKey        = "RZ"];   (* "RZ" / "RS" / "RZnoFB" / "RSnoFB" *)
 
 (* ================================================================
    補助関数
@@ -53,7 +54,7 @@ apColor[k_, nTotal_] :=
         GrayLevel[0.5+ 0.4 * (k - 1) / Max[nTotal - 1, 1]];
 
 (* --- 3D 展開図描画 --- *)
-(* vers:  face-up 回転後の 4D 頂点座標 (peeling4Df4 の localVers)  *)
+(* vers:  face-up 回転後の 4D 頂点座標 (recomputeLocalVers の戻り値) *)
 (* faces: {頂点インデックスリスト, ...}                              *)
 (* cells: {面インデックスリスト, ...}                                *)
 (* order: ペーリング順序 (セルインデックスのリスト)                  *)
@@ -123,11 +124,16 @@ showNet4DFromEmb[cellEmbs_, faces_, cells_, order_, sz_: 500] :=
       ViewPoint -> viewPt, SphericalRegion -> True]
   ];
 
-(* --- 固定 C1 の全成功ペアを取得 (order で重複除去) --- *)
+(* --- 固定 C1 の全成功ペアを取得 (order で重複除去) ---
+   戻り値は v4 と同じ形 {{localVers, order, True}, ...}．
+   v5 の各要素は {top, order, success} なので localVers を再計算する． *)
 getPairsForTop[nPoly_, top_] :=
-  Module[{res},
-    res = Select[results4DGlobal[nPoly]["results"][[top]], Last[#] &];
-    DeleteDuplicatesBy[res, #[[2]] &]
+  Module[{poly = load4DData[nPoly], res, lv},
+    res = Select[results4DGlobalV5[nPoly][ruleKey], #[[1]] == top && Last[#] &];
+    res = DeleteDuplicatesBy[res, #[[2]] &];
+    If[res === {}, Return[{}]];
+    lv = recomputeLocalVers[N[poly["vers"]], poly["faces"], poly["cells"], top];
+    {lv, #[[2]], True} & /@ res
   ];
 
 (* --- face-up 回転後の頂点を再計算 (カスタム頂点座標を使う場合) --- *)
