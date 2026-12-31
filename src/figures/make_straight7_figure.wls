@@ -42,7 +42,8 @@ g = Graphics3D[{
     solid[aGood, green, 0.7], solid[aBad, yellow, 0.75],
     label["x", cen[x]], label[Subscript["p", "a"], cen[pa]], label["b", cen[b]],
     label["a", cen[aBad]],
-    label[Row[{"a", Style["\[Prime]", FontFamily -> "Arial", FontWeight -> Plain, FontSlant -> Plain]}], cen[aGood]],
+    label[Row[{"a", DisplayForm[AdjustmentBox[Style["\[Prime]", FontFamily -> "Arial",
+        FontWeight -> Plain, FontSlant -> Plain], BoxBaselineShift -> -0.45]]}], cen[aGood]],
     label["L", cen[L] + 0.55 Normalize[cen[L] - cen[x]], GrayLevel[0.85]]},
    Boxed -> False, Background -> GrayLevel[0.13], Lighting -> "Neutral",
    ViewPoint -> view, ViewVertical -> {0, 1, 0}, ImageSize -> 700];

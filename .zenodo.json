@@ -1,0 +1,14 @@
+{
+  "title": "Unfolding polyhedra and regular 4-polytopes: apple-peel orderings and exact BFS ridge unfoldings (code and data)",
+  "upload_type": "software",
+  "description": "<p>Code and data for two papers on unfolding the regular convex 4-polytopes into nets in three-dimensional space.</p><p>(1) Apple-peel unfolding: greedy spiral and zonal orderings of the faces of 3D polyhedra and the cells of the regular 4-polytopes, with the resulting nets as STL files (Mathematica).</p><p>(2) BFS ridge unfoldings: exact verification, in rational arithmetic and in Q(sqrt 5), of which breadth-first spanning trees of the cell-adjacency graph give a net, with certificates and run logs (Python, standard library only).</p><p>Also included: combinatorial data for the six regular and the 64 convex uniform 4-polytopes.</p>",
+  "creators": [
+    {"name": "Yoshino, Takashi", "affiliation": "Toyo University", "orcid": "0000-0003-1756-0162"}
+  ],
+  "license": "MIT",
+  "keywords": ["ridge unfolding", "net", "regular 4-polytope", "120-cell", "breadth-first spanning tree", "exact computation", "apple-peel unfolding"],
+  "related_identifiers": [
+    {"identifier": "arXiv:2605.30373", "relation": "isSupplementTo", "scheme": "arxiv"},
+    {"identifier": "arXiv:2604.16204", "relation": "isSupplementTo", "scheme": "arxiv"}
+  ]
+}
